@@ -1,8 +1,0 @@
-node_modules/
-__pycache__/
-*.log
-*.zip
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
