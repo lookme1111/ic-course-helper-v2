@@ -29,7 +29,7 @@ ic-course-helper-v2/
 如果对您有所帮助可以请我喝杯奶茶吗，谢谢!
 
 <p align="center">
-  <img src="assets/reward-wechat.jpg" width="420" alt="微信赞赏码">
+  <img src="ic-course-helper-v2/assets/reward-wechat.jpg" width="420" alt="微信赞赏码">
 </p>
 
 微信扫一扫即可。
