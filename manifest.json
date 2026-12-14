@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "IC课程辅助 v2（视频进度 / 练习答案 / 接口记录）",
+  "version": "2.0.0",
+  "description": "基于平台实测接口重构：章节视频进度上报、学习进度回查、章节练习答案展示与勾选、实训 interaction 数据、考试列表、网络记录与原样重发。",
+  "host_permissions": [
+    "http://192.168.1.252:8081/*",
+    "http://192.168.1.252/*",
+    "http://192.168.0.110:8081/*",
+    "http://192.168.0.110/*",
+    "http://localhost:8081/*",
+    "http://127.0.0.1:8081/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://192.168.1.252:8081/*",
+        "http://192.168.1.252/*",
+        "http://192.168.0.110:8081/*",
+        "http://192.168.0.110/*",
+        "http://localhost:8081/*",
+        "http://127.0.0.1:8081/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "IC课程辅助"
+  },
+  "permissions": ["activeTab"]
+}
