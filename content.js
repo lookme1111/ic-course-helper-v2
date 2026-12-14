@@ -278,7 +278,7 @@
     return vids;
   }
 
-  /* ============================ 功能：视频进度 ============================ */
+  /* ============================ 功能：视频/文档进度 ============================ */
 
   async function reportChapter(catId, silent) {
     var vids = videosFromCatalogInfo(await API.catalogInfo(catId));
@@ -292,7 +292,7 @@
       } catch (e) {
         fail.push(vids[i].id + ' → ' + errText(e));
       }
-      if (!silent) UI.log('视频 ' + (i + 1) + '/' + vids.length + ' ' + (vids[i].name || vids[i].id));
+      if (!silent) UI.log('条目 ' + (i + 1) + '/' + vids.length + ' ' + (vids[i].name || vids[i].id));
       if (i + 1 < vids.length) await sleep(CONFIG.intervalMs);
     }
     return { total: vids.length, ok: ok, fail: fail };
@@ -306,7 +306,7 @@
     }
     STATE.stop = false;
     var r = await reportChapter(cat, false);
-    UI.log('本章完成：' + r.ok + '/' + r.total + ' 个视频上报成功' + (r.fail.length ? '，失败 ' + r.fail.length : ''));
+    UI.log('本章完成：' + r.ok + '/' + r.total + ' 个条目上报成功' + (r.fail.length ? '，失败 ' + r.fail.length : ''));
     if (r.fail.length) UI.result('<pre>' + esc(r.fail.join('\n')) + '</pre>');
     return r;
   }
@@ -934,7 +934,7 @@
       '<div class="ich-hd"><span class="ich-title">IC 课程辅助 <em>v', VERSION, '</em></span>',
       '<span><button data-act="min">－</button><button data-act="hide">×</button></span></div>',
       '<div class="ich-body">',
-      '<div class="ich-group"><div class="ich-gl">视频进度</div>',
+      '<div class="ich-group"><div class="ich-gl">视频/文档进度</div>',
       '<button class="ich-btn" data-act="report-one">上报本章</button>',
       '<button class="ich-btn" data-act="report-all">上报全部</button>',
       '<button class="ich-btn" data-act="progress">查进度</button>',

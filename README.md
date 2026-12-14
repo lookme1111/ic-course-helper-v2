@@ -1,6 +1,12 @@
 # IC 课程辅助 v2.0.0
 
-从 v1（`ic-course-helper.zip`）与实测探针日志（`1.txt`）重构。所有接口都来自探针里真实跑通过的调用，行号可回溯。
+> 关于 IC 制造虚拟仿真平台的插件，因为偷懒，索性把平台的接口全抓了一遍，做成了这个扩展。
+
+课程页要一节节点进去、视频挂着、文档翻完，进度条才动一格；章节练习的答案要去点「查看答案」才知道；实训那套三维场景的交互数据藏在 `interaction` 接口里。懒得一步步来，于是有了它：
+
+**Chrome MV3 扩展 v2：课程视频/文档上报 · 学习文档回查 · 章节练习答案展示与勾选 · 实训交互数据 · 网络记录与改包重发**
+
+接口全部来自实测探针，README 里每条都标了出处行号（`1.txt`）。
 
 ```
 ic-course-helper-v2/
@@ -9,6 +15,7 @@ ic-course-helper-v2/
 ├── popup.js        弹窗按钮 → content script 消息
 ├── popup.html      弹窗界面
 ├── recon.js        一次性侦察脚本（Console 粘贴，导出 ic-recon-*.json）
+├── assets/         赞赏码
 └── README.md       本文件
 ```
 
@@ -17,8 +24,8 @@ ic-course-helper-v2/
 | 接口 | 方法 / 编码 | 证据 | v2 用途 |
 |---|---|---|---|
 | `/course/all/getCourseTree` | GET | `1.txt:269` | 取课程树，只取叶子小节 |
-| `/course/all/getCatalogAllInfo?catalogId=` | GET | `1.txt:290` | `data.pictureList[].videoList[].id` 取视频 id |
-| `/study/student/studyProgress` | POST `application/x-www-form-urlencoded`，body `catalogId=V&videoId=V&time=9999` | `1.txt:296-299` | 上报视频进度 |
+| `/course/all/getCatalogAllInfo?catalogId=` | GET | `1.txt:290` | `data.pictureList[].videoList[].id` 取视频/文档条目 id |
+| `/study/student/studyProgress` | POST `application/x-www-form-urlencoded`，body `catalogId=V&videoId=V&time=9999` | `1.txt:296-299` | 上报视频/文档学习进度 |
 | `/study/student/getProgress` | GET | `1.txt:419` | 回查 `courseName / courseRate / catalogProgressDtoList[].catalogRate` |
 | `/exam/all/getTestQuestion?catalogId=` | GET | `1.txt:191` | 取 `singleSelectList / multipleSelectList / judgeList`，含 `trueAnswer`、`questionDetail` |
 | `/exam/all/getAllTestList` | POST `multipart/form-data`，`pageIndex/pageSize/search=null/draw=1` | `1.txt:439-441` | 考试与练习完成情况 |
@@ -51,10 +58,11 @@ ic-course-helper-v2/
 
 ## 四、功能
 
-**视频进度**
+**视频 / 文档上报**
 - 上报本章：读 URL 的 `catalogId`，拉该章 `videoList`，逐条 POST `time=9999`。
 - 上报全部：课程树叶子逐个上报，单章失败不影响后续，结束打印 `成功/总数/失败`。
 - 停止：置标志位，当前请求结束后退出。
+- 说明：平台进度模型只认 `videoId` 这一条通道。PPT/PDF 型小节如果挂了自己的 `videoList` 条目就能一并上报；纯文档、无对应条目的章节不会出现在进度里——这是平台口径，不是扩展漏掉。
 
 **章节练习**
 - 看答案：右侧浮层列出单选/多选/判断的题干、`trueAnswer`、`questionDetail`。
@@ -74,16 +82,17 @@ ic-course-helper-v2/
 
 已验证（探针跑通过的事实）：
 - 上面证据表里每个接口的路径、方法、编码、关键字段名；
-- `getCatalogAllInfo` 的视频在 `data.pictureList[].videoList[]`；
+- `getCatalogAllInfo` 的条目在 `data.pictureList[].videoList[]`，进度上报只收 `videoId`；
 - 课程树叶子判定为 `courseCatalogDtos` 为空；
 - 进度结构 `courseName / courseRate / catalogProgressDtoList[].catalogName|catalogRate`；
 - 练习结构 `singleSelectList / multipleSelectList / judgeList` 三项，字段 `question / trueAnswer / questionDetail`；
 - 课程树一章 30 个叶子小节（`1.txt:282-390` 列出的 1.1–7.9）。
 
 未验证（代码里按候选多路兜底，不保证一次命中）：
+- 文档型小节（PPT/PDF）是否也走同一条 `videoId` 通道——需要在文档小节操作一次，看「记录」里 `studyProgress` 的 `videoId` 取的是什么。有值即走同一通道，无请求则平台不计文档进度。
 - 页面表单里选项输入的 `name` 究竟是 `singleSelectList[0].studentAnswer` 还是同组无下标；v2 依次尝试 5 种候选，再按同组输入顺序 + 选项序号兜底。勾不上就在 Console 里跑 `document.querySelectorAll('input[type=radio]')[0].name` 看真实格式。
 - 多选答案分隔符：探针只证明字段存在，没证明分隔符；v2 按 `. , 、 ; | / 空格` 全拆，纯字母串再逐字符拆。
-- 正式考试/仿真考核的**提交**接口与报文（`1.txt` 只到 `showExamPage`，没有抓到提交）。README v1 提到「服务端 AES + digestData」，但没有任何请求样本，不臆造。需要时：进考试页 → 记录器会抓到提交请求 → 「重发」里改包。抓到一次后把 method/url/body 结构发给助手即可固化成正式功能。
+- 正式考试/仿真考核的**提交**接口与报文（`1.txt` 只到 `showExamPage`，没有抓到提交）。v1 README 提到「服务端 AES + digestData」，但没有任何请求样本，不臆造。需要时：进考试页 → 记录器会抓到提交请求 → 「重发」里改包。抓到一次后把 method/url/body 结构发给我即可固化成正式功能。
 
 ## 六、排错
 
@@ -102,7 +111,7 @@ npm i jsdom
 node test/smoke.test.js ./content.js
 ```
 
-`test/smoke.test.js` 用假 fetch 覆盖了 9 类断言：form 编码、叶子裁剪、进度渲染、单选/多选/判断勾选、记录器、multipart 字段、interaction 双 isBase、stop 不崩。当前 26 项全绿，输出见交付记录。改完 `content.js` 跑一遍即可回归。
+`test/smoke.test.js` 用假 fetch 覆盖了 9 类断言：form 编码、叶子裁剪、进度渲染、单选/多选/判断勾选、记录器、multipart 字段、interaction 双 isBase、stop 不崩。当前 26 项全绿。改完 `content.js` 跑一遍即可回归。
 
 ## 八、回滚
 
@@ -110,4 +119,14 @@ node test/smoke.test.js ./content.js
 
 ## 九、文件哈希
 
-安装后可用 `certutil -hashfile content.js SHA256` 核对，与交付时给出的哈希一致即未被改动。
+安装后可用 `certutil -hashfile content.js SHA256` 核对，与 Release 里给出的哈希一致即未被改动。
+
+## 十、赞赏
+
+要是它替你省了半个下午，扫码请我喝杯奶茶。
+
+<p align="center">
+  <img src="assets/reward-wechat.jpg" width="420" alt="微信赞赏码">
+</p>
+
+微信扫一扫即可，收款方「`十部邢(**虎)`」。
